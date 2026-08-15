@@ -226,8 +226,8 @@ final class CLITests: XCTestCase {
         err = []
     }
 
-    private func run(_ arguments: [String]) -> Int32? {
-        CLI.run(arguments: arguments, controller: controller,
+    private func run(_ arguments: [String], user: String = "testuser") -> Int32? {
+        CLI.run(arguments: arguments, controller: controller, user: user,
                 stdout: { self.out.append($0) }, stderr: { self.err.append($0) })
     }
 
@@ -270,5 +270,28 @@ final class CLITests: XCTestCase {
         XCTAssertEqual(run(["Sidamo", "--bogus"]), 64)
         XCTAssertEqual(err, [CLI.usage])
         XCTAssertTrue(out.isEmpty)
+    }
+
+    func testSudoersScriptPrintsInstallScriptForNamedUser() {
+        XCTAssertEqual(run(["Sidamo", "--sudoers-script"], user: "alice"), 0)
+        XCTAssertEqual(out, [SudoersRule.installShellScript(for: "alice")])
+        XCTAssertTrue(err.isEmpty)
+    }
+
+    /// The printed script must be the same one the first-run dialog runs —
+    /// that equality is the whole point of the flag, so assert it directly.
+    func testSudoersScriptMatchesTheDialogsScript() {
+        _ = run(["Sidamo", "--sudoers-script"], user: "alice")
+        let printed = out[0]
+        XCTAssertTrue(printed.contains(SudoersRule.rule(for: "alice")))
+        XCTAssertTrue(printed.contains("visudo -c"))
+        XCTAssertTrue(printed.contains("/etc/sudoers.d/sidamo.tmp"))
+        XCTAssertTrue(printed.hasSuffix("/etc/sudoers.d/sidamo"))
+    }
+
+    /// Emitting the script must never touch the system.
+    func testSudoersScriptRunsNoCommands() {
+        _ = run(["Sidamo", "--sudoers-script"], user: "alice")
+        XCTAssertTrue(runner.calls.isEmpty)
     }
 }

@@ -193,12 +193,18 @@ public final class PowerController {
 // MARK: - CLI (--status | --on | --off) — same code path as the menu clicks
 
 public enum CLI {
-    public static let usage = "usage: Sidamo [--status | --on | --off]"
+    public static let usage =
+        "usage: Sidamo [--status | --on | --off | --sudoers-script]"
 
     /// Handle CLI arguments. Returns an exit code when the invocation was a
     /// CLI command, or nil when the app should continue into GUI mode.
+    ///
+    /// `user` is the account the sudoers rule would be written for. It is a
+    /// parameter rather than a direct `NSUserName()` call so tests can assert
+    /// the emitted script without depending on who runs them.
     public static func run(arguments: [String],
                            controller: PowerController,
+                           user: String = NSUserName(),
                            stdout: (String) -> Void,
                            stderr: (String) -> Void) -> Int32? {
         guard arguments.count > 1 else { return nil }
@@ -210,6 +216,14 @@ public enum CLI {
             return controller.setSleepDisabledWithSetup(true) ? 0 : 1
         case "--off":
             return controller.setSleepDisabledWithSetup(false) ? 0 : 1
+        case "--sudoers-script":
+            // Print the exact install script the first-run dialog would run,
+            // so it can be piped to `sudo sh` on a machine where no dialog can
+            // appear (ssh, headless, screen-shared-in-later). Printing it from
+            // here keeps one source of truth: the rule can never drift from
+            // what setSleepDisabled() actually needs.
+            stdout(SudoersRule.installShellScript(for: user))
+            return 0
         default:
             stderr(usage)
             return 64 // EX_USAGE
