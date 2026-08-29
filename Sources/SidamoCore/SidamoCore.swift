@@ -12,14 +12,14 @@
 import Foundation
 import os.log
 
-// MARK: - Logging (unified log, subsystem com.kirk.sidamo)
+// MARK: - Logging (unified log, subsystem com.kirkpx.sidamo)
 //
-// Watch it live:   log stream --predicate 'subsystem == "com.kirk.sidamo"' --level debug
-// Look back:       log show --predicate 'subsystem == "com.kirk.sidamo"' --last 1h
+// Watch it live:   log stream --predicate 'subsystem == "com.kirkpx.sidamo"' --level debug
+// Look back:       log show --predicate 'subsystem == "com.kirkpx.sidamo"' --last 1h
 
 public enum Log {
-    public static let core = Logger(subsystem: "com.kirk.sidamo", category: "core")
-    public static let app = Logger(subsystem: "com.kirk.sidamo", category: "app")
+    public static let core = Logger(subsystem: "com.kirkpx.sidamo", category: "core")
+    public static let app = Logger(subsystem: "com.kirkpx.sidamo", category: "app")
 }
 
 // MARK: - Paths

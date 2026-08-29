@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>com.kirk.sidamo</string>
+	<string>com.kirkpx.sidamo</string>
 	<key>CFBundleName</key>
 	<string>Sidamo</string>
 	<key>CFBundleExecutable</key>

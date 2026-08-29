@@ -216,13 +216,13 @@ bugs: menu clicks call the same tested `PowerController` methods the CLI uses.
 
 ## Logs
 
-Sidamo writes to the unified log (subsystem `com.kirk.sidamo`): every toggle,
+Sidamo writes to the unified log (subsystem `com.kirkpx.sidamo`): every toggle,
 every `pmset` call and its exit status, first-run install attempts, external
 state changes it notices, and the restore-on-quit. Watch it work:
 
 ```sh
-log stream --predicate 'subsystem == "com.kirk.sidamo"' --level debug   # live
-log show --predicate 'subsystem == "com.kirk.sidamo"' --last 1h         # history
+log stream --predicate 'subsystem == "com.kirkpx.sidamo"' --level debug   # live
+log show --predicate 'subsystem == "com.kirkpx.sidamo"' --last 1h         # history
 ```
 
 (`--level debug` also shows the 5-second state polls; drop it to see just the
