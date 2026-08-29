@@ -7,6 +7,7 @@
 
 import AppKit
 import IOKit.pwr_mgt
+import ServiceManagement
 import SidamoCore
 
 let controller = PowerController()
@@ -46,8 +47,11 @@ func releaseAssertion() {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var statusItem: NSStatusItem!
+    let menu = NSMenu()
     let toggleItem = NSMenuItem(title: "Keep Awake (Lid Shut)",
                                 action: #selector(toggle), keyEquivalent: "")
+    let launchAtLoginItem = NSMenuItem(title: "Launch at Login",
+                                       action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
     let quitItem = NSMenuItem(title: "Quit Sidamo",
                               action: #selector(NSApplication.terminate(_:)),
                               keyEquivalent: "q")
@@ -59,12 +63,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Log.app.notice("Sidamo launched")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         toggleItem.target = self
-        let menu = NSMenu()
+        launchAtLoginItem.target = self
         menu.delegate = self
         menu.addItem(toggleItem)
         menu.addItem(.separator())
+        menu.addItem(launchAtLoginItem)
+        menu.addItem(.separator())
         menu.addItem(quitItem)
-        statusItem.menu = menu
+
+        // Left click toggles directly. Right click shows the menu (Quit, etc).
+        statusItem.button?.target = self
+        statusItem.button?.action = #selector(statusItemClicked)
+        statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
         // Adopt an already-on state (set via CLI or a previous run).
         if controller.sleepDisabled() { createAssertion() }
@@ -85,8 +95,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) { refresh() }
 
+    @objc func statusItemClicked() {
+        guard let event = NSApp.currentEvent else { return }
+        if event.type == .rightMouseUp {
+            refresh()
+            menu.popUp(positioning: nil,
+                       at: NSPoint(x: 0, y: statusItem.button?.bounds.height ?? 0),
+                       in: statusItem.button)
+        } else {
+            toggle()
+        }
+    }
+
     @objc func toggle() {
-        Log.app.notice("menu toggle clicked (currently \(controller.sleepDisabled() ? "on" : "off", privacy: .public))")
+        Log.app.notice("toggle requested (currently \(controller.sleepDisabled() ? "on" : "off", privacy: .public))")
         if controller.sleepDisabled() {
             releaseAssertion()
             if !controller.setSleepDisabledWithSetup(false) {
@@ -100,6 +122,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 alert("Couldn't disable lid-shut sleep "
                     + "(authorization was cancelled or failed).")
             }
+        }
+        refresh()
+    }
+
+    @objc func toggleLaunchAtLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled {
+                try service.unregister()
+            } else {
+                try service.register()
+            }
+        } catch {
+            alert("Couldn't change Launch at Login: \(error.localizedDescription)")
         }
         refresh()
     }
@@ -119,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         statusItem.button?.toolTip = description
         toggleItem.state = on ? .on : .off
+        launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         quitItem.title = on ? "Quit Sidamo (Restores Normal Sleep)" : "Quit Sidamo"
         if on { createAssertion() } else { releaseAssertion() }
     }

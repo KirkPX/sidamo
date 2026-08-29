@@ -13,7 +13,11 @@ bar that keeps the machine up.
 | ☕ **Cup filled** | Lid-shut sleep disabled — close the lid, the Mac stays on |
 | ☕ **Cup empty** | Normal sleep behavior |
 
-Click the cup → **Keep Awake (Lid Shut)** to toggle. That's the whole app.
+**Click the cup to toggle.** That's the whole app — one click on, one click
+off, and the cup tells you which you are.
+
+**Right-click** for the menu: the same toggle, a **Launch at Login** checkbox,
+and Quit.
 
 Under the hood, ON means:
 
