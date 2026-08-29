@@ -42,6 +42,47 @@ Note that `build-app.sh` replaces any existing `~/Applications/Sidamo.app` and
 kills a running copy. To install on a *different* Mac without a toolchain, use
 `install-remote.sh` below instead — it leaves your local install alone.
 
+## Installing from a GitHub release
+
+If you'd rather not build it, grab `Sidamo-<version>.zip` from the
+[Releases](https://github.com/KirkPX/sidamo/releases) page. It needs no Xcode
+tools. **Apple Silicon only.**
+
+The app is *ad-hoc signed and not notarized* — this is a free personal
+project, and notarization needs a paid Apple Developer account. macOS will
+refuse to open it until you approve it once, by hand:
+
+1. Unzip it and drag `Sidamo.app` into `/Applications` (or `~/Applications`).
+2. Double-click it. macOS blocks it: *"Apple could not verify Sidamo is free
+   of malware."*
+3. Open **System Settings → Privacy & Security**, scroll to the bottom, and
+   click **Open Anyway** beside the message about Sidamo.
+4. Confirm. It launches, and every launch after that is normal.
+
+On macOS 13 and 14 you can instead right-click the app → **Open** → **Open**.
+That shortcut was removed in macOS 15 (Sequoia); there, use the Privacy &
+Security route above.
+
+If you prefer the command line, this does the same thing in one step by
+stripping the download flag Gatekeeper keys off:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Sidamo.app
+```
+
+Only run that on software you actually trust. You can read every line of this
+one first — that's the point of it being here.
+
+### Cutting a release
+
+```sh
+./scripts/build-release.sh
+```
+
+Builds, ad-hoc signs, and packages `build/Sidamo-<version>.zip` for upload.
+Unlike `build-app.sh` it leaves your local `~/Applications` copy alone. Bump
+`CFBundleShortVersionString` in `Info.plist` first — the zip is named from it.
+
 ## Installing on a Mac with no toolchain
 
 Sidamo is most useful on a Mac you keep shut and reach over ssh — which is
