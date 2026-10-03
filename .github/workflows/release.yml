@@ -1,0 +1,50 @@
+# Publish a release for every change to the app on main. Claudio installs the newest
+# release on Kirk's Macs within the hour, so this is how a change reaches all of them.
+#
+# The build is ad-hoc signed, the same as scripts/build-release.sh by hand: Sidamo needs no
+# permission that depends on a certificate. The version is 1.0.<commits on main>.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Sources/**"
+      - "Package.swift"
+      - "Info.plist"
+      - "scripts/build-release.sh"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Test
+        run: swift test
+      - name: Build
+        run: |
+          build=$(git rev-list --count HEAD)
+          base=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
+          version="${base%.*}.$build"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          SIDAMO_VERSION="$version" SIDAMO_BUILD="$build" scripts/build-release.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released"; exit 0
+          fi
+          gh release create "v$VERSION" "build/Sidamo-$VERSION.zip" \
+            --target "$GITHUB_SHA" --title "Sidamo $VERSION" --generate-notes

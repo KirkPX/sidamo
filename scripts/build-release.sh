@@ -23,6 +23,17 @@ rm -rf build
 mkdir -p "$BUNDLE/Contents/MacOS"
 cp ".build/release/$APP" "$BUNDLE/Contents/MacOS/$APP"
 cp Info.plist "$BUNDLE/Contents/"
+# The release workflow sets these, so each published build carries its own number and
+# Claudio can tell a newer release from the one a Mac already has. Stamped before signing:
+# the signature covers Info.plist.
+if [[ -n "${SIDAMO_VERSION:-}" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $SIDAMO_VERSION" "$BUNDLE/Contents/Info.plist"
+  VERSION="$SIDAMO_VERSION"
+  ZIP="build/$APP-$VERSION.zip"
+fi
+if [[ -n "${SIDAMO_BUILD:-}" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $SIDAMO_BUILD" "$BUNDLE/Contents/Info.plist"
+fi
 codesign --force --sign - "$BUNDLE"
 
 # ditto, not zip/Finder-compress: it's the form Apple's own notarization
